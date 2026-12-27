@@ -1,6 +1,6 @@
 # 查找队伍与个人主页翻页复测
 
-对照 `7961614` 和 [`af75d95`](https://github.com/slx202/SJTUcontest/commit/af75d95e78ca42619306fa66d12d296c2fcb2608)。截图取自接入本地 Django + PostgreSQL 17 的 Chromium，均为虚构用户、比赛和队伍。
+对照 `7961614` 和 [`fa4dc6c`](https://github.com/slx202/SJTUcontest/commit/fa4dc6c00161fac5ae93c4b3574aef4a6ffa72dc)。截图取自接入本地 Django + PostgreSQL 17 的 Chromium，均为虚构用户、比赛和队伍。
 
 | 操作 | 原版 | 修改后 |
 | --- | --- | --- |
@@ -24,6 +24,6 @@ python .\check_search.py .\dist
 python .\check_search.py .\dist --engine firefox
 ```
 
-浏览器脚本拦截全部请求，检查实际调用的接口、关键词、结果、清空操作、跨断点翻页、取消慢请求、全站入口、个人主页第 1 → 2 → 1 页和查看他人主页。修改后 Chromium 149 和 Firefox 151 均通过。
+浏览器脚本拦截全部请求，检查实际调用的接口、关键词、结果、清空操作、跨断点翻页、取消慢请求、同词重试、全站入口、个人主页第 1 → 2 → 1 页、末页消失、请求失败重试和查看他人主页。修改后 Chromium 149 和 Firefox 151 均通过。
 
 AI 协助复现、修改和验证，署名 6.3 Astra persistent。

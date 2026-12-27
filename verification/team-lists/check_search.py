@@ -20,6 +20,8 @@ def run(args):
     other = team(9, "飞舟外赛")
     requests, delayed = [], []
     profile_requests = []
+    remaining = 4
+    fail_page = False
 
     def api(route, path):
         if path in ["/api/users/demo/", "/api/users/other/"]:
@@ -31,14 +33,20 @@ def run(args):
             n = body["page_index"]
             assert body["page_size"] == 3
             profile_requests.append(n)
+            if n == 2 and remaining == 3:
+                return route.fulfill(status=404, json={"success": False, "data": {"total_pages": 1}})
+            if n == 2 and fail_page:
+                return route.fulfill(status=500, json={"success": False})
             return route.fulfill(json={"success": True, "data": {
-                "teams": local[:4][(n-1)*3:n*3], "page_index": n, "total_pages": 2
+                "teams": local[:remaining][(n-1)*3:n*3], "page_index": n, "total_pages": ceil(remaining / 3)
             }})
         assert path in [CONTEST, GLOBAL, "/api/teams/"], path
         body = route.request.post_data_json
         n, size = body["page_index"], body["page_size"]
         query = body.get("team_name", "")
         requests.append((path, query, n, size))
+        if query == "飞舟1" and sum(item[1] == query for item in requests) == 1:
+            return route.fulfill(status=500, json={"success": False})
         if query == "慢请求":
             delayed.append(route)
             return
@@ -96,6 +104,11 @@ def run(args):
         page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         expect(cards).to_have_text(["电机"])
 
+        search("飞舟1")
+        expect(page.get_by_text("网络错误，请稍后重试", exact=True)).to_be_visible()
+        search("飞舟1")
+        expect(cards).to_have_text(["飞舟1"])
+
         page.goto(ORIGIN + "/teams")
         expect(cards).to_have_count(9)
         field.fill("飞舟")
@@ -111,10 +124,25 @@ def run(args):
         expect(cards).to_have_text(["飞舟4"])
         page.locator("nav button").get_by_text("1", exact=True).click()
         expect(cards).to_have_text(["飞舟1", "飞舟2", "飞舟3"])
+        assert profile_requests == [1, 2, 1]
+        fail_page = True
+        page.locator("nav button").get_by_text("2", exact=True).click()
+        retry = page.get_by_role("button", name="重试", exact=True)
+        expect(retry).to_be_visible()
+        expect(cards).to_have_count(0)
+        fail_page = False
+        retry.click()
+        expect(cards).to_have_text(["飞舟4"])
+        page.locator("nav button").get_by_text("1", exact=True).click()
+        expect(cards).to_have_count(3)
+        remaining = 3
+        page.locator("nav button").get_by_text("2", exact=True).click()
+        expect(page.locator("nav button")).to_have_count(0)
+        expect(cards).to_have_text(["飞舟1", "飞舟2", "飞舟3"])
         page.goto(ORIGIN + "/users/other", wait_until="networkidle")
         expect(cards).to_have_count(0)
-        assert profile_requests == [1, 2, 1]
-        print("My teams pagination and other profile passed.")
+        assert profile_requests == [1, 2, 1, 2, 2, 1, 2, 1]
+        print("My teams pagination, retry, missing last page and other profile passed.")
 
 
 if __name__ == "__main__":
